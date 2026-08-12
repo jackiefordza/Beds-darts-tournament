@@ -341,19 +341,24 @@
 
             // More boards need to share the same fixed screen height, so shrink text,
             // padding and gaps as count grows instead of letting rows overflow the page.
-            const fontClass = count <= 2 ? 'text-7xl' : count <= 4 ? 'text-5xl' : count <= 6 ? 'text-4xl' : count <= 9 ? 'text-3xl' : count <= 16 ? 'text-2xl' : 'text-xl';
+            // Sizes below assume a wide projector/TV screen; on a narrow phone viewport
+            // (someone opens Projector Mode in-app) the same class would force one
+            // character per line, so scale up to the intended size only from sm/md.
+            const fontClass = count <= 2 ? 'text-xl sm:text-4xl md:text-7xl' : count <= 4 ? 'text-lg sm:text-3xl md:text-5xl' : count <= 6 ? 'text-base sm:text-2xl md:text-4xl' : count <= 9 ? 'text-sm sm:text-xl md:text-3xl' : count <= 16 ? 'text-xs sm:text-lg md:text-2xl' : 'text-[10px] sm:text-base md:text-xl';
             // Above 6 boards the grid grows to 3+ rows, leaving too little card height for
             // a name that wraps to 2 lines - truncate to 1 line there so neither player's
-            // name can be squeezed out entirely by a long opponent's name.
-            const nameWrapClass = count <= 6 ? 'break-words' : 'truncate';
-            const cardPadding = count <= 4 ? 'p-8' : count <= 9 ? 'p-4' : 'p-2';
+            // name can be squeezed out entirely by a long opponent's name. Even below that,
+            // cap to 2 lines (rather than unlimited wrap) so one very long name can't push
+            // the round badge/scorer bar out of the card.
+            const nameWrapClass = count <= 6 ? 'line-clamp-2 break-words' : 'truncate';
+            const cardPadding = count <= 4 ? 'p-3 sm:p-6 md:p-8' : count <= 9 ? 'p-2 sm:p-4' : 'p-2';
             const gapClass = count <= 4 ? 'gap-6' : count <= 9 ? 'gap-3' : 'gap-2';
             const roundedClass = count <= 4 ? 'rounded-[2rem]' : 'rounded-xl';
-            const labelClass = count <= 4 ? 'text-3xl mb-4' : count <= 9 ? 'text-xl mb-2' : 'text-base mb-1';
+            const labelClass = count <= 4 ? 'text-base sm:text-xl md:text-3xl mb-1 md:mb-4' : count <= 9 ? 'text-sm sm:text-base md:text-xl mb-1 md:mb-2' : 'text-xs sm:text-base mb-1';
             const vsClass = count <= 4 ? 'text-3xl' : count <= 9 ? 'text-xl' : 'text-base';
             const innerGap = count <= 4 ? 'gap-4' : count <= 9 ? 'gap-2' : 'gap-1';
             const badgeClass = count <= 4 ? 'px-6 py-2 text-xl' : count <= 9 ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-xs';
-            const scorerClass = count <= 4 ? 'px-4 py-3 text-lg' : count <= 9 ? 'px-2 py-1 text-sm' : 'px-1 py-0.5 text-xs';
+            const scorerClass = count <= 4 ? 'px-2 py-1 text-xs sm:px-3 sm:py-2 sm:text-sm md:px-4 md:py-3 md:text-lg' : count <= 9 ? 'px-2 py-1 text-xs sm:text-sm' : 'px-1 py-0.5 text-xs';
             const openClass = count <= 4 ? 'text-4xl lg:text-5xl' : count <= 9 ? 'text-2xl' : 'text-base';
 
             return (
@@ -391,7 +396,7 @@
                                                 <div className={`${badgeClass} rounded-full font-black border-2 uppercase ${isNewMatch ? 'bg-amber-600/20 text-amber-400 border-amber-500/30' : 'bg-emerald-600/20 text-emerald-400 border-emerald-500/30'}`}>
                                                     {getRoundLabel(match.round)}
                                                 </div>
-                                                <div className={`bg-slate-800 text-slate-300 ${scorerClass} rounded-lg font-bold border border-slate-700 w-full text-center uppercase tracking-widest shadow-inner truncate`}>
+                                                <div className={`bg-slate-800 text-slate-300 ${scorerClass} rounded-lg font-bold border border-slate-700 w-full text-center uppercase tracking-widest shadow-inner break-words`}>
                                                     Scorer: <span className={isNewMatch ? "text-amber-400 ml-2" : "text-emerald-400 ml-2"}>{scorers[idx] || 'REQUIRED'}</span>
                                                 </div>
                                             </div>
@@ -1157,9 +1162,9 @@
                                 <h3 className="text-3xl font-black text-amber-400 uppercase tracking-widest mb-6">Call to Oche!</h3>
                                 
                                 <div className="text-slate-200 text-2xl font-bold leading-relaxed mb-8">
-                                    <div className="text-white text-3xl mb-2 truncate px-2">{matchesToAnnounce[0].p1?.name}</div>
+                                    <div className="text-white text-3xl mb-2 break-words px-2">{matchesToAnnounce[0].p1?.name}</div>
                                     <div className="text-slate-500 italic text-lg mb-2">VS</div>
-                                    <div className="text-white text-3xl mb-6 truncate px-2">{matchesToAnnounce[0].p2?.name}</div>
+                                    <div className="text-white text-3xl mb-6 break-words px-2">{matchesToAnnounce[0].p2?.name}</div>
                                     
                                     <div className="bg-amber-900/50 border border-amber-500/50 py-3 px-6 rounded-lg text-amber-300 shadow-inner">
                                         <span className="text-sm text-amber-500/80 block uppercase tracking-widest mb-1">Please Go To</span>
@@ -1245,7 +1250,7 @@
                                         </div>
 
                                         <Card className="p-6 flex-1 min-h-0 overflow-y-auto flex flex-col bg-slate-800/90 backdrop-blur">
-                                            <div className="flex-1 flex flex-col min-h-0">
+                                            <div className="flex-1 flex flex-col md:min-h-0">
 
                                                 {setupStep === 1 && (
                                                     <div>
@@ -1354,10 +1359,10 @@
                                                 )}
 
                                                 {setupStep === 5 && (
-                                                    <div className="flex-1 flex flex-col min-h-0">
+                                                    <div className="flex-1 flex flex-col md:min-h-0">
                                                         <h2 className="text-white font-black text-lg mb-4 shrink-0">5. Add {captainsCupMode ? 'Captains' : (isDoubles ? 'Teams' : 'Players')}</h2>
-                                                        <div className="flex-1 flex flex-col md:flex-row gap-6 min-h-0">
-                                                            <div className="flex-1 md:flex-none md:w-64 flex flex-col min-h-0 min-w-0">
+                                                        <div className="flex-1 flex flex-col md:flex-row gap-6 md:min-h-0">
+                                                            <div className={`flex-1 flex flex-col md:min-h-0 min-w-0 ${captainsCupMode ? '' : 'md:flex-none md:w-64'}`}>
                                                                 <label className="block text-slate-300 mb-2 font-bold uppercase text-xs shrink-0">
                                                                     {captainsCupMode ? 'Select Captains' : `Add ${isDoubles ? 'Teams' : 'Players'}`}
                                                                     {!captainsCupMode && <span className="text-slate-500 text-[10px] normal-case font-normal italic ml-2">(paste a list, one per line)</span>}
@@ -1365,7 +1370,7 @@
 
                                                                 {captainsCupMode ? (
                                                                     <div className="flex-1 overflow-y-auto bg-slate-900/50 p-2 rounded-lg border border-slate-700 pr-2 min-h-[160px]">
-                                                                        <div className="grid grid-cols-2 gap-2">
+                                                                        <div className="grid grid-cols-1 gap-2">
                                                                             {PREDEFINED_CAPTAINS.map(name => {
                                                                                 const isSelected = players.some(p => p.name === name);
                                                                                 return (
@@ -1402,7 +1407,7 @@
                                                                     </div>
                                                                 )}
                                                             </div>
-                                                            <div className="flex-1 flex flex-col min-h-0 min-w-0 md:border-l border-slate-700 md:pl-6">
+                                                            <div className="flex-1 flex flex-col md:min-h-0 min-w-0 md:border-l border-slate-700 md:pl-6">
                                                                 <label className="block text-slate-300 mb-2 font-bold uppercase text-xs shrink-0">Registered ({players.length})</label>
                                                                 <div className="flex-1 overflow-y-auto space-y-2 bg-slate-900/50 p-2 rounded-lg border border-slate-700 min-h-[160px]">
                                                                     {players.map((p, index) => (
@@ -1502,9 +1507,9 @@
                                                             ) : (
                                                                 <div className="p-6">
                                                                     <div className="flex justify-between items-center mb-6">
-                                                                        <span className="font-black text-2xl text-white truncate max-w-[45%] uppercase italic tracking-tighter">{match.p1?.name}</span>
-                                                                        <span className="text-slate-600 font-black text-xs">VS</span>
-                                                                        <span className="font-black text-2xl text-white truncate max-w-[45%] text-right uppercase italic tracking-tighter">{match.p2?.name}</span>
+                                                                        <span className="font-black text-2xl text-white break-words max-w-[45%] uppercase italic tracking-tighter">{match.p1?.name}</span>
+                                                                        <span className="text-slate-600 font-black text-xs shrink-0">VS</span>
+                                                                        <span className="font-black text-2xl text-white break-words max-w-[45%] text-right uppercase italic tracking-tighter">{match.p2?.name}</span>
                                                                     </div>
                                                                     <div className="grid grid-cols-2 gap-3">
                                                                         <Button variant="secondary" onClick={() => setMatchWinner(match.id, match.p1)}>✅ {match.p1?.name}</Button>
@@ -1608,9 +1613,9 @@
                                                         {matches.filter(m => m.round === round && !m.p2?.isBye).map(m => (
                                                             <div key={m.id} className={`bg-slate-800 rounded-lg border-2 p-4 shadow-lg ${m.status === 'active' ? 'border-emerald-500 shadow-emerald-900/20' : m.status === 'completed' ? 'border-slate-700 opacity-60' : 'border-slate-600'}`}>
                                                                 <div className="flex flex-col gap-2">
-                                                                    <div className={`font-bold truncate text-lg ${m.winner && m.p1 && m.winner.id === m.p1.id ? 'text-emerald-400' : 'text-slate-200'}`}>{m.p1 ? m.p1.name : 'TBD'}</div>
+                                                                    <div className={`font-bold break-words text-lg ${m.winner && m.p1 && m.winner.id === m.p1.id ? 'text-emerald-400' : 'text-slate-200'}`}>{m.p1 ? m.p1.name : 'TBD'}</div>
                                                                     <div className="h-px bg-slate-700 w-full"></div>
-                                                                    <div className={`font-bold truncate text-lg ${m.winner && m.p2 && m.winner.id === m.p2.id ? 'text-emerald-400' : 'text-slate-200'}`}>{m.p2 ? m.p2.name : 'TBD'}</div>
+                                                                    <div className={`font-bold break-words text-lg ${m.winner && m.p2 && m.winner.id === m.p2.id ? 'text-emerald-400' : 'text-slate-200'}`}>{m.p2 ? m.p2.name : 'TBD'}</div>
                                                                 </div>
                                                                 {m.status === 'active' && <div className="mt-3 text-[10px] text-center text-emerald-400 uppercase font-bold tracking-widest animate-pulse">Playing Now</div>}
                                                             </div>
