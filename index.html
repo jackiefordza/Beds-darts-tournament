@@ -1357,7 +1357,7 @@
                                                     <div className="flex-1 flex flex-col min-h-0">
                                                         <h2 className="text-white font-black text-lg mb-4 shrink-0">5. Add {captainsCupMode ? 'Captains' : (isDoubles ? 'Teams' : 'Players')}</h2>
                                                         <div className="flex-1 flex flex-col md:flex-row gap-6 min-h-0">
-                                                            <div className="flex-1 flex flex-col min-h-0 min-w-0">
+                                                            <div className="flex-1 md:flex-none md:w-64 flex flex-col min-h-0 min-w-0">
                                                                 <label className="block text-slate-300 mb-2 font-bold uppercase text-xs shrink-0">
                                                                     {captainsCupMode ? 'Select Captains' : `Add ${isDoubles ? 'Teams' : 'Players'}`}
                                                                     {!captainsCupMode && <span className="text-slate-500 text-[10px] normal-case font-normal italic ml-2">(paste a list, one per line)</span>}
@@ -1406,7 +1406,7 @@
                                                                 <label className="block text-slate-300 mb-2 font-bold uppercase text-xs shrink-0">Registered ({players.length})</label>
                                                                 <div className="flex-1 overflow-y-auto space-y-2 bg-slate-900/50 p-2 rounded-lg border border-slate-700 min-h-[160px]">
                                                                     {players.map((p, index) => (
-                                                                        <div key={p.id} className="flex justify-between items-center bg-slate-800 p-3 rounded border border-slate-600">
+                                                                        <div key={p.id} className="flex justify-between items-start gap-2 bg-slate-800 p-3 rounded border border-slate-600">
                                                                             {editingPlayerId === p.id ? (
                                                                                 <div className="flex-1 flex gap-2 mr-2">
                                                                                     <input
@@ -1422,7 +1422,7 @@
                                                                                 </div>
                                                                             ) : (
                                                                                 <>
-                                                                                    <span className="font-bold text-slate-200 truncate flex-1 min-w-0 mr-2" title={p.name}>
+                                                                                    <span className="font-bold text-slate-200 break-words flex-1 min-w-0">
                                                                                         {gameMode === 'seeded48' && <span className="text-emerald-500 mr-2 opacity-80">#{index + 1}</span>}
                                                                                         {p.name}
                                                                                     </span>
