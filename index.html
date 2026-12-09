@@ -68,6 +68,52 @@
                 transition-duration: 0.01ms !important;
             }
         }
+
+        .projector-screen {
+            background: #0b1220;
+            color: #f8fafc;
+            font-family: "Arial", sans-serif;
+        }
+        .projector-masthead { background: #152237; border: 1px solid #64748b; color: #fff; }
+        .projector-grid {
+            grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+            grid-auto-rows: minmax(var(--card-min), 1fr);
+        }
+        .projector-card {
+            background: #17253a;
+            border: 1px solid #64748b;
+        }
+        .projector-board-number {
+            background: #29425a;
+            color: #fff;
+            font-variant-numeric: tabular-nums;
+        }
+        .projector-status { background: #145445; color: #e0fff5; }
+        .projector-card[data-state="call"] .projector-status {
+            background: #ffdb66;
+            color: #302000;
+        }
+        .projector-card[data-state="open"] .projector-status {
+            background: #344258;
+            color: #f1f5f9;
+        }
+        .projector-name {
+            font-size: var(--player-size);
+            line-height: 1.05;
+            overflow-wrap: anywhere;
+        }
+        .projector-card[data-state="call"] { border-color: #e7b956; }
+        .projector-detail {
+            font-size: clamp(.8rem, 1.35vw, 1.25rem);
+        }
+        @media (min-width: 640px) {
+            .projector-grid--five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+            .projector-grid--five > article { grid-column: span 2; }
+            .projector-grid--five > article:nth-child(n+4) { grid-column: span 3; }
+        }
+        @media (max-width: 639px) {
+            .projector-grid { grid-template-columns: minmax(0, 1fr); }
+        }
     </style>
 </head>
 <body class="bg-slate-900 text-slate-100 h-screen w-screen overflow-hidden font-sans">
@@ -282,17 +328,11 @@
         );
 
         // --- PROJECTOR COMPONENT ---
-        const ProjectorView = ({ boards, boardNumbers, boardNames, matches, scorers, getRoundLabel, gameMode, tournamentId, tournamentName }) => {
+        const ProjectorView = ({ boards, boardNumbers, boardNames, matches, scorers, getRoundLabel, tournamentId, tournamentName, syncStatus, localMode }) => {
             const [recentWinners, setRecentWinners] = useState({});
-            const [currentTime, setCurrentTime] = useState(Date.now());
             const matchesById = useMemo(() => new Map(matches.map(match => [match.id, match])), [matches]);
             const prevBoardsRef = useRef(new Map(boardNumbers.map((number, index) => [number, boards[index]])));
             const winnerTimeouts = useRef({});
-
-            useEffect(() => {
-                const interval = setInterval(() => setCurrentTime(Date.now()), 10000);
-                return () => clearInterval(interval);
-            }, []);
 
             useEffect(() => {
                 boards.forEach((currentMatchId, idx) => {
@@ -329,119 +369,79 @@
                 };
             }, []);
 
-            const upcomingList = matches
-                .filter(m => m.status === 'pending' || m.status === 'scheduled')
-                .sort((a, b) => {
-                    if (a.status === 'pending' && b.status !== 'pending') return -1;
-                    if (a.status !== 'pending' && b.status === 'pending') return 1;
-                    return (a.round - b.round) || (a.id - b.id);
-                });
-            
-            const displayBoards = boards.map((mId, i) => ({ idx: i, match: matchesById.get(mId) }));
-            
-            const count = displayBoards.length;
-            let gridClass = "grid-cols-1";
-            if (count > 1) gridClass = "grid-cols-2";
-            if (count > 4) gridClass = "grid-cols-3";
-            if (count > 9) gridClass = "grid-cols-4";
-            if (count > 16) gridClass = "grid-cols-5";
-
-            // More boards need to share the same fixed screen height, so shrink text,
-            // padding and gaps as count grows instead of letting rows overflow the page.
-            // Sizes below assume a wide projector/TV screen; on a narrow phone viewport
-            // (someone opens Projector Mode in-app) the same class would force one
-            // character per line, so scale up to the intended size only from sm/md.
-            const fontClass = count <= 2 ? 'text-xl sm:text-4xl md:text-7xl' : count <= 4 ? 'text-lg sm:text-3xl md:text-5xl' : count <= 6 ? 'text-base sm:text-2xl md:text-4xl' : count <= 9 ? 'text-sm sm:text-xl md:text-3xl' : count <= 16 ? 'text-xs sm:text-lg md:text-2xl' : 'text-[10px] sm:text-base md:text-xl';
-            // Above 6 boards the grid grows to 3+ rows, leaving too little card height for
-            // a name that wraps to 2 lines - truncate to 1 line there so neither player's
-            // name can be squeezed out entirely by a long opponent's name. Even below that,
-            // cap to 2 lines (rather than unlimited wrap) so one very long name can't push
-            // the round badge/scorer bar out of the card.
-            const nameWrapClass = count <= 6 ? 'line-clamp-2 break-words' : 'truncate';
-            const cardPadding = count <= 4 ? 'p-3 sm:p-6 md:p-8' : count <= 9 ? 'p-2 sm:p-4' : 'p-2';
-            const gapClass = count <= 4 ? 'gap-6' : count <= 9 ? 'gap-3' : 'gap-2';
-            const roundedClass = count <= 4 ? 'rounded-[2rem]' : 'rounded-xl';
-            const labelClass = count <= 4 ? 'text-base sm:text-xl md:text-3xl mb-1 md:mb-4' : count <= 9 ? 'text-sm sm:text-base md:text-xl mb-1 md:mb-2' : 'text-xs sm:text-base mb-1';
-            const vsClass = count <= 4 ? 'text-3xl' : count <= 9 ? 'text-xl' : 'text-base';
-            const innerGap = count <= 4 ? 'gap-4' : count <= 9 ? 'gap-2' : 'gap-1';
-            const badgeClass = count <= 4 ? 'px-6 py-2 text-xl' : count <= 9 ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-xs';
-            const scorerClass = count <= 4 ? 'px-2 py-1 text-xs sm:px-3 sm:py-2 sm:text-sm md:px-4 md:py-3 md:text-lg' : count <= 9 ? 'px-2 py-1 text-xs sm:text-sm' : 'px-1 py-0.5 text-xs';
-            const openClass = count <= 4 ? 'text-4xl lg:text-5xl' : count <= 9 ? 'text-2xl' : 'text-base';
+            const ready = matches.filter(match => match.status === 'pending')
+                .sort((a, b) => a.round - b.round || a.id - b.id);
+            const count = boards.length;
+            const columns = count <= 2 ? count || 1 : count <= 4 ? 2 : count <= 6 || count === 9 ? 3 : 4;
+            const playerSize = count <= 4 ? 'clamp(1.35rem, 3.4vw, 4.25rem)'
+                : count <= 9 ? 'clamp(1.15rem, 2.6vw, 3rem)' : 'clamp(1rem, 1.9vw, 2.25rem)';
 
             return (
-                <div className="h-full w-full bg-slate-950 flex flex-col p-6 overflow-hidden">
-                    <div className={`grid ${gridClass} auto-rows-fr ${gapClass} flex-1 min-h-0`}>
-                        {displayBoards.map(({ idx, match }) => {
+                <section aria-label="Tournament projector" className="projector-screen h-full overflow-auto flex flex-col gap-3 p-3 md:gap-4 md:p-4">
+                    <header className="projector-masthead flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-xl py-3 pl-4 pr-14 md:pl-6">
+                        <h1 className="min-w-0 break-words text-2xl md:text-4xl font-black tracking-tight">{tournamentName}</h1>
+                        <p className="projector-detail text-white font-bold">
+                            {localMode ? 'Local event' : `Room ${tournamentId} · ${syncStatus}`}
+                        </p>
+                    </header>
+
+                    <div className={`projector-grid grid flex-1 gap-3 md:gap-4 ${count === 5 ? 'projector-grid--five' : ''}`} style={{
+                        '--columns': columns, '--player-size': playerSize,
+                        '--card-min': count <= 6 ? '13rem' : '10rem'
+                    }}>
+                        {boards.map((matchId, idx) => {
                             const number = boardNumbers[idx];
-                            const isWinner = recentWinners[number];
-                            const isNewMatch = match && match.startTime && (currentTime - match.startTime < 180000);
-
+                            const match = matchesById.get(matchId);
+                            const winner = recentWinners[number];
+                            const waitingForCall = match && !match.announced;
                             return (
-                                <div key={number} className={`flex flex-col justify-center items-center ${roundedClass} ${cardPadding} min-h-0 transition-all duration-500 overflow-hidden relative ${isWinner ? 'border-4 border-yellow-400 bg-emerald-900 animate-winner z-10' : match ? (isNewMatch ? 'bg-slate-900 animate-new-match' : 'border-4 border-emerald-500 bg-slate-900 shadow-[0_0_40px_rgba(16,185,129,0.1)]') : 'border-4 border-slate-800 opacity-40'}`}>
-                                    {isWinner ? (
-                                        <div className="flex flex-col items-center justify-center h-full w-full gap-4 text-center animate-fade-in absolute inset-0 bg-emerald-900 z-20">
-                                            <div className="text-8xl mb-4">🏆</div>
-                                            <div className="text-3xl font-black text-yellow-400 uppercase tracking-widest drop-shadow-md">Winner!</div>
-                                            <div className={`${fontClass} font-black text-white uppercase drop-shadow-lg px-4 text-center break-words`}>{isWinner.winnerName}</div>
-                                        </div>
-                                    ) : null}
-
-                                    <div className={`${labelClass} font-black text-slate-500 uppercase tracking-widest text-center w-full z-0 truncate flex-shrink-0`}>
-                                        {boardNames[idx] || `Board ${number}`}
-                                    </div>
-
+                                <article key={number} data-state={waitingForCall ? 'call' : match ? 'playing' : 'open'}
+                                    className="projector-card min-w-0 flex flex-col rounded-xl overflow-hidden">
+                                    <header className="flex items-center justify-between gap-2 px-3 pt-2 md:px-4">
+                                        <h2 className="min-w-0 flex items-center gap-2 text-base md:text-lg font-black">
+                                            <span className="projector-board-number rounded-md px-2 py-1 text-lg md:text-xl">{String(number).padStart(2, '0')}</span>
+                                            <span className="truncate">{boardNames[idx] || 'Board'}</span>
+                                        </h2>
+                                        <span className="projector-status rounded-md px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap">
+                                            {waitingForCall ? 'REPORT TO BOARD' : match ? 'IN PLAY' : 'OPEN'}
+                                        </span>
+                                    </header>
                                     {match ? (
-                                        <div className={`flex flex-col items-center ${innerGap} w-full flex-1 min-h-0 z-0 overflow-hidden`}>
-                                            <div className={`${fontClass} font-black text-white text-center uppercase ${nameWrapClass} w-full shrink-0`}>
-                                                {match.p1?.name || 'TBD'}
-                                            </div>
-                                            <div className={`text-emerald-500 font-black ${vsClass} italic opacity-40 shrink-0`}>VS</div>
-                                            <div className={`${fontClass} font-black text-white text-center uppercase ${nameWrapClass} w-full shrink-0`}>
-                                                {match.p2?.name || 'TBD'}
-                                            </div>
-
-                                            <div className={`mt-auto w-full flex flex-col items-center ${innerGap} min-h-0 overflow-hidden`}>
-                                                <div className={`${badgeClass} rounded-full font-black border-2 uppercase ${isNewMatch ? 'bg-amber-600/20 text-amber-400 border-amber-500/30' : 'bg-emerald-600/20 text-emerald-400 border-emerald-500/30'}`}>
-                                                    {getRoundLabel(match.round)}
+                                        <>
+                                            <div className="flex-1 flex flex-col justify-center items-center gap-1 px-3 py-2 text-center">
+                                                <p className="projector-name w-full font-black tracking-tight line-clamp-2">{match.p1.name}</p>
+                                                <div className="flex items-center gap-2 w-full max-w-28 text-xs md:text-sm font-black text-slate-200">
+                                                    <span className="grow border-t border-slate-400"></span>VS<span className="grow border-t border-slate-400"></span>
                                                 </div>
-                                                <div className={`bg-slate-800 text-slate-300 ${scorerClass} rounded-lg font-bold border border-slate-700 w-full text-center uppercase tracking-widest shadow-inner break-words`}>
-                                                    Scorer: <span className={isNewMatch ? "text-amber-400 ml-2" : "text-emerald-400 ml-2"}>{scorers[idx] || 'REQUIRED'}</span>
-                                                </div>
+                                                <p className="projector-name w-full font-black tracking-tight line-clamp-2">{match.p2.name}</p>
                                             </div>
-                                        </div>
+                                            <footer className="projector-detail border-t border-slate-600 bg-slate-900/60 px-3 py-1.5 font-bold flex flex-wrap justify-between gap-x-3">
+                                                <span>{getRoundLabel(match.round)}</span>
+                                                <span className="truncate">Scorer: {scorers[idx] || 'needed'}</span>
+                                            </footer>
+                                        </>
                                     ) : (
-                                        <div className="flex-1 flex flex-col items-center justify-center text-center opacity-60 z-0 min-h-0">
-                                            <div className={`text-slate-600 font-black ${openClass} italic uppercase mb-2`}>Board Open</div>
-                                            <div className={`text-slate-500 font-bold ${count <= 4 ? 'text-lg lg:text-xl' : 'text-sm'} tracking-widest uppercase`}>Awaiting Next Match</div>
-                                        </div>
+                                        <p className="flex-1 grid place-items-center p-3 text-center text-xl md:text-3xl font-bold text-slate-200">Available for a match</p>
                                     )}
-                                </div>
+                                    {winner && (
+                                        <p className="projector-detail bg-emerald-900 px-3 py-1.5 font-bold text-white truncate" aria-live="polite">
+                                            Winner: {winner.winnerName}
+                                        </p>
+                                    )}
+                                </article>
                             );
                         })}
                     </div>
-                    
-                    <div className="mt-6 flex flex-col gap-4">
-                        {upcomingList.length > 0 && (
-                            <div className="bg-slate-800 border-2 border-slate-700 rounded-xl p-4 flex items-center gap-4 shadow-lg">
-                                 <div className="bg-emerald-600 text-white font-black px-4 py-2 rounded uppercase tracking-widest whitespace-nowrap shadow-md">🔜 Up Next</div>
-                                 <div className="flex gap-6 overflow-hidden flex-1 items-center">
-                                     {upcomingList.slice(0, 4).map((m, i) => (
-                                         <div key={m.id} className={`flex items-center gap-3 text-xl font-bold truncate ${m.status === 'pending' ? 'text-white' : 'text-slate-500'}`}>
-                                             <span className="truncate">{m.p1 ? m.p1.name : 'TBD'}</span>
-                                             <span className="text-slate-600 text-sm italic">vs</span>
-                                             <span className="truncate">{m.p2 ? m.p2.name : 'TBD'}</span>
-                                             {i < 3 && i < upcomingList.length - 1 && <span className="text-slate-700 ml-4 font-normal">|</span>}
-                                         </div>
-                                     ))}
-                                 </div>
-                            </div>
-                        )}
-                        <div className="flex justify-between items-center text-slate-600 font-black tracking-widest text-sm uppercase px-4">
-                            <span>The Burnaby Arms <span className="text-emerald-500 mx-2">•</span> {tournamentName} <span className="text-emerald-500 mx-2">•</span> PIN: {tournamentId}</span>
-                            <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live Sync</div>
-                        </div>
-                    </div>
-                </div>
+
+                    {ready.length > 0 && (
+                        <section aria-label="Matches up next" className="flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-slate-500 bg-slate-800 px-3 py-2 md:px-4 projector-detail">
+                            <h2 className="font-black text-emerald-300">Up next</h2>
+                            {ready.slice(0, 3).map(match => (
+                                <p key={match.id} className="max-w-full truncate font-semibold text-slate-200">{match.p1.name} vs {match.p2.name}</p>
+                            ))}
+                        </section>
+                    )}
+                </section>
             );
         };
 
@@ -1271,12 +1271,12 @@
                     )}
 
                     {view === 'projector' && phase === 'tournament' && (
-                        <button onClick={() => setView('dashboard')} className="fixed top-2 right-2 z-30 bg-slate-800/60 hover:bg-slate-700 text-slate-400 hover:text-white rounded-full w-8 h-8 flex items-center justify-center text-sm shadow-md" title="Exit Projector Mode">✕</button>
+                        <button onClick={() => setView('dashboard')} className="fixed top-6 right-6 z-30 bg-slate-900 hover:bg-slate-700 text-white rounded-lg w-9 h-9 flex items-center justify-center text-sm shadow-md" title="Exit Projector Mode">✕</button>
                     )}
 
                     <div className="flex-1 overflow-y-auto overflow-x-hidden relative">
                         {view === 'projector' && phase === 'tournament' ? (
-                            <ProjectorView boards={boards} boardNumbers={boardNumbers} boardNames={boardNames} matches={matches} scorers={scorers} getRoundLabel={getRoundLabel} gameMode={gameMode} tournamentId={tournamentId} tournamentName={tournamentName} />
+                            <ProjectorView boards={boards} boardNumbers={boardNumbers} boardNames={boardNames} matches={matches} scorers={scorers} getRoundLabel={getRoundLabel} tournamentId={tournamentId} tournamentName={tournamentName} localMode={localMode} syncStatus={syncStatus} />
                         ) : (
                             <>
                                 {phase === 'setup' && (
